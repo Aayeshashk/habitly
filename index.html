@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Habitly - a clean, responsive habit-tracking dashboard built with HTML and CSS.">
+  <title>Habitly | Habit Tracking Dashboard</title>
+
+  <!-- Inter from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ========== HEADER ========== -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#dashboard" aria-label="Habitly home">
+        <span class="brand-mark" aria-hidden="true">🌱</span>
+        <span class="brand-name">Habitly</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Main navigation">
+        <a class="nav-link nav-link-active" href="#dashboard" aria-current="page">Dashboard</a>
+        <a class="nav-link" href="#habits">My Habits</a>
+      </nav>
+
+      <p class="header-date">Saturday, 21 November 2026</p>
+    </div>
+  </header>
+
+  <main class="container main" id="dashboard">
+
+    <!-- ========== WELCOME ========== -->
+    <section class="welcome" aria-labelledby="welcome-title">
+      <div class="welcome-text">
+        <h1 id="welcome-title">Good morning, Aayesha!</h1>
+        <p class="welcome-sub">Small steps. Big changes. Build habits that last.</p>
+      </div>
+
+      <div class="daily-progress">
+        <div class="daily-progress-head">
+          <span class="daily-progress-label">Daily progress</span>
+          <span class="daily-progress-value">60%</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" aria-label="Daily progress: 3 of 5 habits done">
+          <div class="progress-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== SUMMARY STATISTICS ========== -->
+    <section class="stats" aria-label="Summary statistics">
+      <article class="stat-card">
+        <span class="stat-icon" aria-hidden="true">✅</span>
+        <div class="stat-body">
+          <p class="stat-label">Done Today</p>
+          <p class="stat-value">3/5</p>
+          <p class="stat-note">2 habits left to go</p>
+        </div>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-icon" aria-hidden="true">🔥</span>
+        <div class="stat-body">
+          <p class="stat-label">Best Streak</p>
+          <p class="stat-value">12 days</p>
+          <p class="stat-note">Your personal best. Keep going!</p>
+        </div>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-icon" aria-hidden="true">📈</span>
+        <div class="stat-body">
+          <p class="stat-label">This Week</p>
+          <p class="stat-value">78%</p>
+          <p class="stat-note">Completion rate so far</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- ========== HABIT CARDS ========== -->
+    <section class="habits" id="habits" aria-labelledby="habits-title">
+      <div class="section-head">
+        <h2 id="habits-title">Today's Habits</h2>
+        <p class="section-sub">Check in on each habit to keep your streak alive.</p>
+      </div>
+
+      <div class="habit-grid">
+
+        <article class="habit-card">
+          <div class="habit-top">
+            <span class="habit-icon" aria-hidden="true">🏃</span>
+            <span class="streak-badge">🔥 7 days</span>
+          </div>
+          <h3 class="habit-name">Morning Workout</h3>
+          <p class="habit-desc">30 minutes of movement to energise your day.</p>
+          <button class="btn-complete" type="button">Complete</button>
+        </article>
+
+        <article class="habit-card">
+          <div class="habit-top">
+            <span class="habit-icon" aria-hidden="true">📚</span>
+            <span class="streak-badge">🔥 12 days</span>
+          </div>
+          <h3 class="habit-name">Read 20 Pages</h3>
+          <p class="habit-desc">A little reading every day adds up to a lot.</p>
+          <button class="btn-complete" type="button">Complete</button>
+        </article>
+
+        <article class="habit-card">
+          <div class="habit-top">
+            <span class="habit-icon" aria-hidden="true">💧</span>
+            <span class="streak-badge">🔥 5 days</span>
+          </div>
+          <h3 class="habit-name">Drink 2L Water</h3>
+          <p class="habit-desc">Stay hydrated and keep your focus sharp.</p>
+          <button class="btn-complete" type="button">Complete</button>
+        </article>
+
+        <article class="habit-card">
+          <div class="habit-top">
+            <span class="habit-icon" aria-hidden="true">🧘</span>
+            <span class="streak-badge">🔥 3 days</span>
+          </div>
+          <h3 class="habit-name">Meditation</h3>
+          <p class="habit-desc">Ten quiet minutes to reset your mind.</p>
+          <button class="btn-complete" type="button">Complete</button>
+        </article>
+
+        <article class="habit-card">
+          <div class="habit-top">
+            <span class="habit-icon" aria-hidden="true">💡</span>
+            <span class="streak-badge">🔥 9 days</span>
+          </div>
+          <h3 class="habit-name">Learn Something New</h3>
+          <p class="habit-desc">Pick up one new idea, skill or fact today.</p>
+          <button class="btn-complete" type="button">Complete</button>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========== FOOTER ========== -->
+  <footer class="site-footer">
+    <div class="container">
+      <p>Built with the CodGen Frontend Internship | codgen.in</p>
+    </div>
+  </footer>
+
+</body>
+</html>
