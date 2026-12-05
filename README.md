@@ -8,30 +8,33 @@ A clean, modern, fully responsive habit-tracking dashboard built with **HTML5, C
 ## Features
 
 **Week 1 - Static dashboard**
-- Sticky header with logo, navigation and the current date
-- Welcome section with a daily progress indicator
-- Summary cards and responsive habit grid (1 / 2 / 3 columns)
-- Smooth CSS hover and focus transitions, accessible semantic markup
+- Semantic, responsive layout with accessible markup and CSS custom properties
 
 **Week 2 - Interactive app**
-- Habit cards generated dynamically from a JavaScript array (`id`, `name`, `emoji`, `completedDates`)
-- Add a habit: name input, emoji picker, Enter-to-add, friendly inline validation (empty and duplicate names), success feedback
-- Complete / un-complete today's habit with a clear completed state
-- Delete a habit with a confirmation prompt
-- Live **Done Today** count, daily progress percentage and progress bar
-- Friendly empty state when no habits exist
-- Persistence with `localStorage` (key: `habitly_habits`), safe against missing or corrupted data
-- Daily quote from [DummyJSON](https://dummyjson.com/quotes/random) using `fetch` and `async/await`, with a Loading... state and built-in fallback quotes if the API fails
-- Dynamic header date based on the user's local time zone, which also rolls over at midnight if the page stays open
-- User input is HTML-escaped before rendering
+- Habit cards generated from a JavaScript array (`id`, `name`, `emoji`, `completedDates`)
+- Add habits with an emoji picker and Enter-to-add, with friendly validation (empty and duplicate names)
+- Complete / un-complete today's habit, and delete with a confirmation prompt
+- Live Done Today count and daily progress ring and bar
+- Persistence with `localStorage` (key `habitly_habits`), safe against corrupted data
+- Daily quote from [DummyJSON](https://dummyjson.com/quotes/random) with a Loading... state and fallback quotes
+- Dynamic local date in the header, with midnight rollover
 
-> **Note:** The *Best Streak* and *This Week* cards are still the Week 1 static placeholders. Streak and weekly calculations are planned for a later week.
+**Pink redesign**
+- Pastel wellness theme, desktop sidebar and fixed mobile bottom navigation (the Add item focuses the form)
+
+**Week 3 - Streaks, insights and filters**
+- **Streak counter:** every habit card shows a flame streak (for example `🔥 7 day streak`), or "No streak yet" at zero. Counting starts from today if it is completed, otherwise from yesterday, and a missed day resets it. Duplicate and invalid dates are ignored.
+- **Weekly progress chart:** seven plain-CSS bars for the last seven days, each showing the percentage of habits completed that day. Today is highlighted in the pink accent, and each bar has a value label, a tooltip and screen-reader text. No chart library is used.
+- **Live statistics:** Done Today, Best Streak (highest current streak) and This Week (check-ins in the last 7 days divided by habits x 7). All values are calculated from stored dates, never hard-coded, and return 0 when there are no habits.
+- **Filters:** All, Done today and Pending, with live counts and a clear active state. The selected filter is kept when adding, completing, un-completing or deleting a habit, and is remembered after a refresh (`habitly_filter`). Empty filter results show a helpful message.
+
+> **Note on history:** habits do not store a creation date, so the weekly chart and This Week use today's list of habits for every day in the window. Adding a habit lowers past percentages because it counts as not done on earlier days.
 
 ## Technologies Used
 
 - HTML5 (semantic elements: `header`, `main`, `section`, `article`, `footer`)
 - CSS3 (custom properties, Flexbox, CSS Grid, media queries)
-- Vanilla JavaScript (ES6+, no frameworks or build tools)
+- Vanilla JavaScript (ES6+, no frameworks, chart libraries or build tools)
 - Inter font via Google Fonts, with system font fallbacks
 - Hosted on GitHub Pages
 
@@ -49,13 +52,15 @@ habitly/
 
 | Area | Key functions |
 | --- | --- |
+| Dates | `getDateString(daysAgo)`, `getTodayDate()` (local `YYYY-MM-DD` via `toLocaleDateString('en-CA')`, never UTC) |
+| Streaks and stats | `calculateStreak()`, `getWeeklyData()`, `calculateWeeklyCompletion()`, `getBestStreak()`, `getDoneToday()` |
+| Filters | `applyHabitFilter()`, `renderFilters()`, `setFilter()` |
 | Data and storage | `loadHabits()`, `saveHabits()`, `sanitizeHabit()` |
-| Rendering | `renderHabits()`, `createHabitCard(habit)`, `updateSummary()` |
-| Actions | `toggleHabitToday(id)`, `deleteHabit(id)`, `handleAddHabit(event)` |
+| Rendering | `renderAll()`, `renderHabits()`, `createHabitCard()`, `updateSummary()`, `renderStatistics()`, `renderWeeklyChart()` |
+| Actions | `toggleHabitToday()`, `deleteHabit()`, `handleAddHabit()` |
 | Quote | `fetchQuote()`, `loadDailyQuote()`, `pickFallbackQuote()` |
-| Dates | `getTodayDate()` (local `YYYY-MM-DD` via `toLocaleDateString('en-CA')`) |
 
-Card buttons use a single delegated click listener; there are no inline event handlers.
+Card buttons use one delegated click listener, and the filter buttons use another. There are no inline event handlers. The weekly data is calculated once per render and shared by the statistics and the chart.
 
 ## Responsive Breakpoints
 
@@ -71,12 +76,13 @@ Habit cards use `grid-template-columns: repeat(auto-fit, minmax(280px, 1fr))`. M
 
 | Token | Value |
 | --- | --- |
-| Navy | `#0B1F3A` |
-| Teal | `#14B8A6` |
-| Background | `#F8FAFC` |
+| Background | `#FFF0F3` |
+| Light pink | `#F9D9E4` |
+| Primary pink | `#EC719B` (fills and decoration) |
+| Deep pink | `#CF3F78` (buttons and pink text, 4.5:1 on white) |
 | Cards | `#FFFFFF` |
-| Card radius | `12px` |
-| Spacing | 8px scale |
+| Main text | `#493442` |
+| Secondary text | `#7A6070` |
 
 ## Running Locally
 
