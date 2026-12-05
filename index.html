@@ -103,21 +103,31 @@
             </div>
           </article>
           <article class="stat-card">
-            <span class="stat-icon" aria-hidden="true">💗</span>
+            <span class="stat-icon" aria-hidden="true">🔥</span>
             <div class="stat-body">
-              <p class="stat-label">Completion</p>
-              <p class="stat-value" id="stat-percent">0%</p>
-              <p class="stat-note" id="stat-percent-note">Of today's habits</p>
+              <p class="stat-label">Best Streak</p>
+              <p class="stat-value" id="stat-streak">0<small> days</small></p>
+              <p class="stat-note" id="stat-streak-note">Add a habit to begin</p>
             </div>
           </article>
           <article class="stat-card">
-            <span class="stat-icon" aria-hidden="true">🌷</span>
+            <span class="stat-icon" aria-hidden="true">📈</span>
             <div class="stat-body">
-              <p class="stat-label">Check-ins</p>
-              <p class="stat-value" id="stat-total">0</p>
-              <p class="stat-note">Total across all habits</p>
+              <p class="stat-label">This Week</p>
+              <p class="stat-value" id="stat-week">0%</p>
+              <p class="stat-note" id="stat-week-note">Last 7 days</p>
             </div>
           </article>
+        </section>
+
+        <!-- ========== WEEKLY PROGRESS CHART (plain CSS bars, built by script.js) ========== -->
+        <section class="weekly-card" id="weekly" aria-labelledby="weekly-title">
+          <div class="weekly-head">
+            <h2 id="weekly-title">Weekly progress</h2>
+            <p class="section-sub">Last 7 days &middot; % of habits completed</p>
+          </div>
+          <ul class="chart-bars" id="weekly-chart" aria-label="Habits completed per day over the last seven days"></ul>
+          <p class="chart-empty" id="chart-empty" hidden>No habits yet. Add one to see your week take shape.</p>
         </section>
 
         <!-- ========== MY HABITS (cards rendered by script.js) ========== -->
@@ -126,8 +136,18 @@
             <h2 id="habits-title">My Habits</h2>
             <p class="section-sub">Check in on each habit to keep your day on track.</p>
           </div>
+          <div class="filters" id="habit-filters" role="group" aria-label="Filter habits" hidden>
+            <button class="filter-btn is-active" type="button" data-filter="all" aria-pressed="true">All <span class="filter-count">0</span></button>
+            <button class="filter-btn" type="button" data-filter="done" aria-pressed="false">Done today <span class="filter-count">0</span></button>
+            <button class="filter-btn" type="button" data-filter="pending" aria-pressed="false">Pending <span class="filter-count">0</span></button>
+          </div>
           <div class="habit-grid" id="habit-grid">
             <noscript><p class="section-sub">Habitly needs JavaScript enabled to show your habits.</p></noscript>
+          </div>
+          <div class="empty-state" id="filter-empty" hidden aria-live="polite">
+            <span class="empty-icon" id="filter-empty-icon" aria-hidden="true"></span>
+            <h3 id="filter-empty-title"></h3>
+            <p id="filter-empty-text"></p>
           </div>
           <div class="empty-state" id="empty-state" hidden>
             <span class="empty-icon" aria-hidden="true">🌸</span>
