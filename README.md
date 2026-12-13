@@ -1,6 +1,9 @@
 # 🌱 Habitly
 
-A clean, modern, fully responsive habit-tracking dashboard built with **HTML5, CSS3 and vanilla JavaScript**. Add habits, check them off each day and watch your daily progress update live. Everything is saved in your browser.
+A clean, modern, fully responsive habit-tracking dashboard built with **HTML5, CSS3 and vanilla JavaScript**. Add habits, check them off each day and watch your daily progress update live. Everything is saved in your browser, and the whole app switches between a soft pink light theme and a deep-navy and teal dark theme.
+
+![Habitly in the pink light theme](screenshots/habitly-light.png)
+![Habitly in the dark theme](screenshots/habitly-dark.png)
 
 **Live site:** https://aayeshashk.github.io/habitly/
 **Repository:** https://github.com/Aayeshashk/habitly
@@ -28,12 +31,21 @@ A clean, modern, fully responsive habit-tracking dashboard built with **HTML5, C
 - **Live statistics:** Done Today, Best Streak (highest current streak) and This Week (check-ins in the last 7 days divided by habits x 7). All values are calculated from stored dates, never hard-coded, and return 0 when there are no habits.
 - **Filters:** All, Done today and Pending, with live counts and a clear active state. The selected filter is kept when adding, completing, un-completing or deleting a habit, and is remembered after a refresh (`habitly_filter`). Empty filter results show a helpful message.
 
+**Week 4 - Polish and launch**
+- **Dark mode:** a toggle in the header. The first visit follows `prefers-color-scheme`; after that the choice is saved (`habitly_theme`) and restored. All colours are CSS variables, with dark values under `[data-theme='dark']` (deep navy background, lighter navy cards, soft-white text, teal `#14B8A6` accent). The pink light theme is unchanged.
+- **No flash, smooth fade:** a tiny inline script sets the theme before the first paint, and colours fade between themes when you toggle.
+- **Animations:** habit cards fade in, the Complete button pops, chart bars grow up from zero and streak numbers bump when they change.
+- **Reduced motion:** with `prefers-reduced-motion: reduce` all animations and the theme fade are switched off.
+- **Mobile polish:** checked at 360px with no horizontal scrolling, every button at least 44px tall and the bottom navigation kept.
+- **Accessibility:** aria-labels on icon buttons and emoji choices, a skip link, visible focus outlines, full keyboard use and 4.5:1 text contrast in both themes.
+- **Clean code:** every hard-coded colour moved into variables, unused CSS and outdated comments removed, files organised in numbered sections.
+
 > **Note on history:** habits do not store a creation date, so the weekly chart and This Week use today's list of habits for every day in the window. Adding a habit lowers past percentages because it counts as not done on earlier days.
 
 ## Technologies Used
 
 - HTML5 (semantic elements: `header`, `main`, `section`, `article`, `footer`)
-- CSS3 (custom properties, Flexbox, CSS Grid, media queries)
+- CSS3 (custom properties and `[data-theme]` theming, Flexbox, CSS Grid, keyframe animations, media queries including `prefers-color-scheme` and `prefers-reduced-motion`)
 - Vanilla JavaScript (ES6+, no frameworks, chart libraries or build tools)
 - Inter font via Google Fonts, with system font fallbacks
 - Hosted on GitHub Pages
@@ -45,13 +57,15 @@ habitly/
 ├── index.html
 ├── style.css
 ├── script.js
-└── README.md
+├── README.md
+└── screenshots/
 ```
 
 ## How the JavaScript Is Organised
 
 | Area | Key functions |
 | --- | --- |
+| Theme | `initTheme()`, `applyTheme()`, `toggleTheme()`, `getSavedTheme()`, `getSystemTheme()` |
 | Dates | `getDateString(daysAgo)`, `getTodayDate()` (local `YYYY-MM-DD` via `toLocaleDateString('en-CA')`, never UTC) |
 | Streaks and stats | `calculateStreak()`, `getWeeklyData()`, `calculateWeeklyCompletion()`, `getBestStreak()`, `getDoneToday()` |
 | Filters | `applyHabitFilter()`, `renderFilters()`, `setFilter()` |
@@ -74,19 +88,27 @@ Habit cards use `grid-template-columns: repeat(auto-fit, minmax(280px, 1fr))`. M
 
 ## Design System
 
-| Token | Value |
-| --- | --- |
-| Background | `#FFF0F3` |
-| Light pink | `#F9D9E4` |
-| Primary pink | `#EC719B` (fills and decoration) |
-| Deep pink | `#CF3F78` (buttons and pink text, 4.5:1 on white) |
-| Cards | `#FFFFFF` |
-| Main text | `#493442` |
-| Secondary text | `#7A6070` |
+Colours live in two token blocks at the top of `style.css`: `:root` (light) and `[data-theme='dark']`.
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| `--bg` | `#FFF0F3` | `#0B1220` |
+| `--card` | `#FFFFFF` | `#14213A` |
+| `--text` | `#493442` | `#E6EDF7` |
+| `--muted` | `#7A6070` | `#A3B1C6` |
+| `--accent` | `#EC719B` | `#14B8A6` |
+| `--accent-strong` | `#CF3F78` | `#14B8A6` |
 
 ## Running Locally
 
-No build step is needed. Open `index.html` in a browser.
+No build step or dependencies are needed.
+
+```bash
+git clone https://github.com/Aayeshashk/habitly.git
+cd habitly
+# open index.html in a browser, or serve the folder:
+python3 -m http.server 8000   # then visit http://localhost:8000
+```
 
 ## Acknowledgement
 
