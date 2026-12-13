@@ -1,11 +1,12 @@
 /* ==========================================================================
-   Habitly - Week 3
-   Data-driven habits, localStorage, daily quote, streaks, weekly chart,
-   live statistics and filters.
+   Habitly
+   Data-driven habits saved in localStorage, daily quote, streaks, weekly chart,
+   live statistics, filters, light/dark theme and small animations.
 
-   Sections: 1 Constants · 2 State · 3 DOM refs · 4 Helpers · 5 Storage
-             6 Rendering · 7 Habit actions · 8 Add-habit form · 9 Quote
-             10 Date handling · 10b Navigation · 11 Init
+   Sections: 1 Constants · 2 State · 3 DOM refs · 4 Helpers (dates, streaks, stats)
+             5 Filters · 6 Storage · 7 Theme · 8 Rendering · 9 Habit actions
+             10 Add-habit form · 11 Daily quote · 12 Date handling
+             13 Navigation · 14 Init
    ========================================================================== */
 'use strict';
 
@@ -18,6 +19,9 @@ const DEFAULT_EMOJI = '🎯';
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DATE_CHECK_INTERVAL_MS = 30000;
 const FILTER_KEY = 'habitly_filter';
+const THEME_KEY = 'habitly_theme';
+const THEME_COLORS = { light: '#FFF0F3', dark: '#0B1220' };
+const THEME_FADE_MS = 400;
 const FILTERS = ['all', 'done', 'pending'];
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const FILTER_EMPTY_MESSAGES = {
@@ -46,6 +50,11 @@ let habits = [];
 let activeFilter = 'all';     // 'all' | 'done' | 'pending'
 let activeDate = '';          // the local date the UI was last rendered for
 let messageTimerId = null;
+let themeFadeTimerId = null;
+let renderedIds = new Set();      // cards already on screen (so only new ones fade in)
+const lastStreaks = new Map();    // habit id -> streak at the previous render (detects changes)
+let lastBestStreak = null;
+let justCompletedId = null;       // the habit whose button should pop
 
 /* 3. DOM REFERENCES ------------------------------------------------------ */
 const habitGrid = document.getElementById('habit-grid');
@@ -73,6 +82,7 @@ const formMessage = document.getElementById('form-message');
 const quoteBody = document.getElementById('quote-body');
 const quoteText = document.getElementById('quote-text');
 const quoteAuthor = document.getElementById('quote-author');
+const themeToggle = document.getElementById('theme-toggle');
 
 /* 4. HELPERS ------------------------------------------------------------- */
 
@@ -186,7 +196,7 @@ function getDoneToday(habitList = habits) {
   return habitList.filter(isCompletedToday).length;
 }
 
-/* 4c. FILTERS ------------------------------------------------------------- */
+/* 5. FILTERS ------------------------------------------------------------- */
 
 function loadFilter() {
   try {
@@ -229,6 +239,7 @@ function setFilter(filter) {
   if (!FILTERS.includes(filter) || filter === activeFilter) return;
   activeFilter = filter;
   saveFilter();
+  renderedIds = new Set();   // let the newly filtered cards fade in
   renderAll();
 }
 
@@ -237,7 +248,7 @@ function handleFilterClick(event) {
   if (button && filtersBar.contains(button)) setFilter(button.dataset.filter);
 }
 
-/* 5. STORAGE ------------------------------------------------------------- */
+/* 6. STORAGE ------------------------------------------------------------- */
 
 /** Validate one stored habit; returns a clean habit object or null. */
 function sanitizeHabit(raw, usedIds) {
@@ -299,23 +310,80 @@ function saveHabits() {
   }
 }
 
-/* 6. RENDERING ----------------------------------------------------------- */
+/* 7. THEME --------------------------------------------------------------- */
+/* The inline script in index.html sets data-theme before first paint. This code
+   keeps the toggle in sync, saves the choice and follows the system until then. */
+
+const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function getSavedTheme() {
+  try {
+    const stored = localStorage.getItem(THEME_KEY);
+    return stored === 'light' || stored === 'dark' ? stored : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function getSystemTheme() {
+  return prefersDark.matches ? 'dark' : 'light';
+}
+
+function applyTheme(theme, { fade = false } = {}) {
+  const root = document.documentElement;
+  if (fade && !prefersReducedMotion.matches) {
+    root.classList.add('theme-fading');
+    window.clearTimeout(themeFadeTimerId);
+    themeFadeTimerId = window.setTimeout(() => root.classList.remove('theme-fading'), THEME_FADE_MS);
+  }
+  root.setAttribute('data-theme', theme);
+
+  const next = theme === 'dark' ? 'light' : 'dark';
+  themeToggle.setAttribute('aria-label', `Switch to ${next} theme`);
+  themeToggle.title = `Switch to ${next} theme`;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme]);
+}
+
+function toggleTheme() {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  applyTheme(next, { fade: true });
+  try {
+    localStorage.setItem(THEME_KEY, next);
+  } catch (error) {
+    console.warn('Habitly: could not save the theme.', error);
+  }
+}
+
+function initTheme() {
+  applyTheme(getSavedTheme() || getSystemTheme());
+  themeToggle.addEventListener('click', toggleTheme);
+  // Until the visitor picks a theme themselves, keep following the system setting.
+  prefersDark.addEventListener('change', () => {
+    if (!getSavedTheme()) applyTheme(getSystemTheme(), { fade: true });
+  });
+}
+
+/* 8. RENDERING ----------------------------------------------------------- */
 
 /** Build the HTML for a single habit card. */
-function createHabitCard(habit) {
+function createHabitCard(habit, index) {
   const done = isCompletedToday(habit);
   const streak = calculateStreak(habit.completedDates);
+  const isEntering = !renderedIds.has(habit.id);
+  const streakChanged = lastStreaks.has(habit.id) && lastStreaks.get(habit.id) !== streak;
+  const isPopping = done && justCompletedId === habit.id;
   const name = escapeHtml(habit.name);
   const id = escapeHtml(habit.id);
 
-  let streakHtml = '<span class="streak">No streak yet</span>';
+  let streakHtml = `<span class="streak${streakChanged ? ' is-bumping' : ''}">No streak yet</span>`;
   if (streak > 0) {
     const hint = done ? '' : ' title="Complete today to keep it going"';
-    streakHtml = `<span class="streak is-active"${hint}>🔥 ${streak} day streak</span>`;
+    streakHtml = `<span class="streak is-active${streakChanged ? ' is-bumping' : ''}"${hint}>🔥 ${streak} day streak</span>`;
   }
 
   return `
-    <article class="habit-card${done ? ' is-completed' : ''}" data-id="${id}">
+    <article class="habit-card${done ? ' is-completed' : ''}${isEntering ? ' is-entering' : ''}" data-id="${id}" style="--i:${index}">
       <span class="habit-icon" aria-hidden="true">${escapeHtml(habit.emoji)}</span>
       <div class="habit-info">
         <h3 class="habit-name">${name}</h3>
@@ -325,7 +393,7 @@ function createHabitCard(habit) {
         </div>
       </div>
       <button class="btn-delete" type="button" data-action="delete" data-id="${id}" aria-label="Delete habit: ${name}" title="Delete habit">🗑️</button>
-      <button class="btn-complete${done ? ' is-done' : ''}" type="button" data-action="toggle" data-id="${id}" aria-pressed="${done}" aria-label="Complete: ${name}">${done ? '✓ Completed' : 'Complete'}</button>
+      <button class="btn-complete${done ? ' is-done' : ''}${isPopping ? ' is-popping' : ''}" type="button" data-action="toggle" data-id="${id}" aria-pressed="${done}" aria-label="Complete: ${name}">${done ? '✓ Completed' : 'Complete'}</button>
     </article>`;
 }
 
@@ -346,6 +414,10 @@ function renderHabits() {
     document.getElementById('filter-empty-text').textContent = message.text;
   }
   habitGrid.innerHTML = visible.map(createHabitCard).join('');
+
+  renderedIds = new Set(visible.map((habit) => habit.id));
+  habits.forEach((habit) => lastStreaks.set(habit.id, calculateStreak(habit.completedDates)));
+  justCompletedId = null;
 }
 
 /** Done Today, daily progress percentage and the progress ring/bar. */
@@ -368,6 +440,13 @@ function updateSummary() {
   progressTrack.setAttribute('aria-label', `Daily progress: ${done} of ${total} habits done`);
 }
 
+/** Replay the bump animation on an element (a no-op with reduced motion, via CSS). */
+function bump(element) {
+  element.classList.remove('is-bumping');
+  void element.offsetWidth;   // restart the animation
+  element.classList.add('is-bumping');
+}
+
 /** Best Streak and This Week, both calculated from the stored dates. */
 function renderStatistics(weekly = getWeeklyData(habits)) {
   const total = habits.length;
@@ -375,6 +454,8 @@ function renderStatistics(weekly = getWeeklyData(habits)) {
   const checkIns = weekly.reduce((sum, day) => sum + day.done, 0);
 
   statStreak.innerHTML = `${best}<small> ${best === 1 ? 'day' : 'days'}</small>`;
+  if (lastBestStreak !== null && best !== lastBestStreak) bump(statStreak);
+  lastBestStreak = best;
   if (best > 0) statStreakNote.textContent = 'Longest active streak';
   else statStreakNote.textContent = total === 0 ? 'Add a habit to begin' : 'Complete a habit to start one';
 
@@ -385,10 +466,10 @@ function renderStatistics(weekly = getWeeklyData(habits)) {
 /** Seven CSS bars, updated in place so heights animate. Today is highlighted. */
 function renderWeeklyChart(weekly = getWeeklyData(habits)) {
   if (weeklyChart.children.length !== weekly.length) {
-    weeklyChart.innerHTML = weekly.map(() => `
+    weeklyChart.innerHTML = weekly.map((day, index) => `
       <li class="chart-day">
         <span class="chart-value"></span>
-        <span class="chart-track" aria-hidden="true"><span class="chart-bar"></span></span>
+        <span class="chart-track" aria-hidden="true"><span class="chart-bar is-growing" style="--i:${index}"></span></span>
         <span class="chart-label"></span>
         <span class="visually-hidden"></span>
       </li>`).join('');
@@ -423,7 +504,7 @@ function commitChanges() {
   renderAll();
 }
 
-/* 7. HABIT ACTIONS ------------------------------------------------------- */
+/* 9. HABIT ACTIONS ------------------------------------------------------- */
 
 function toggleHabitToday(habitId) {
   const habit = habits.find((item) => item.id === habitId);
@@ -434,6 +515,7 @@ function toggleHabitToday(habitId) {
     habit.completedDates = habit.completedDates.filter((date) => date !== today);
   } else {
     habit.completedDates.push(today);   // guarded above, so no duplicate dates
+    justCompletedId = habit.id;
   }
 
   commitChanges();
@@ -464,7 +546,7 @@ function handleGridClick(event) {
   if (action === 'delete') deleteHabit(id);
 }
 
-/* 8. ADD-HABIT FORM ------------------------------------------------------ */
+/* 10. ADD-HABIT FORM ------------------------------------------------------ */
 
 function showFormMessage(text, type) {
   window.clearTimeout(messageTimerId);
@@ -522,7 +604,7 @@ function handleAddHabit(event) {
   nameInput.focus();
 }
 
-/* 9. DAILY QUOTE --------------------------------------------------------- */
+/* 11. DAILY QUOTE --------------------------------------------------------- */
 
 /** Fetch a random quote; throws on network errors, bad status or bad data. */
 async function fetchQuote() {
@@ -570,7 +652,7 @@ async function loadDailyQuote() {
   renderQuote(quote);
 }
 
-/* 10. DATE HANDLING ------------------------------------------------------ */
+/* 12. DATE HANDLING ------------------------------------------------------ */
 
 function renderHeaderDate() {
   const now = new Date();
@@ -590,7 +672,7 @@ function refreshIfDateChanged() {
   renderAll();
 }
 
-/* 10b. NAVIGATION ---------------------------------------------------- */
+/* 13. NAVIGATION ----------------------------------------------------- */
 
 function setActiveNav(sectionId) {
   document.querySelectorAll('[data-nav]').forEach((link) => {
@@ -605,7 +687,6 @@ let navLockUntil = 0;   // briefly ignore the scroll observer after a nav tap
 
 /** "Add" scrolls to the form and moves keyboard focus into the name field. */
 function initNavigation() {
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.querySelectorAll('[data-nav]').forEach((link) => {
     link.addEventListener('click', () => {
       navLockUntil = Date.now() + 1000;
@@ -615,7 +696,7 @@ function initNavigation() {
   document.querySelectorAll('[data-nav="add"]').forEach((link) => {
     link.addEventListener('click', (event) => {
       event.preventDefault();
-      addSection.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      addSection.scrollIntoView({ behavior: prefersReducedMotion.matches ? 'auto' : 'smooth', block: 'center' });
       nameInput.focus({ preventScroll: true });
     });
   });
@@ -628,9 +709,10 @@ function initNavigation() {
   ['home', 'progress', 'habits', 'add'].forEach((id) => observer.observe(document.getElementById(id)));
 }
 
-/* 11. INIT --------------------------------------------------------------- */
+/* 14. INIT --------------------------------------------------------------- */
 
 function init() {
+  initTheme();
   habits = loadHabits();
   activeFilter = loadFilter();
   activeDate = getTodayDate();
